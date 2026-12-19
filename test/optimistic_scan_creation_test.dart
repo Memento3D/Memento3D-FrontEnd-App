@@ -13,7 +13,7 @@ import 'package:memento3d_frontend_app/features/scans/data/repositories/scan_rep
 import 'package:memento3d_frontend_app/features/scans/data/services/scan_service.dart';
 import 'package:memento3d_frontend_app/features/scans/data/services/scan_sync_manager.dart';
 import 'package:memento3d_frontend_app/features/scans/presentation/controllers/scan_state.dart';
-import 'package:memento3d_frontend_app/features/scans/presentation/screens/scan_wizard_screen.dart';
+import 'package:memento3d_frontend_app/features/customization/presentation/create_model_screen.dart';
 import 'package:memento3d_frontend_app/features/scans/presentation/widgets/create_scan_bottom_sheet.dart';
 import 'package:memento3d_frontend_app/l10n/app_localizations.dart';
 
@@ -173,7 +173,7 @@ void main() {
   });
 
   group('CreateScanBottomSheet UI Optimistic Interaction', () {
-    testWidgets('Submitting CreateScanBottomSheet waits for server ID then navigates to ScanWizardScreen',
+    testWidgets('Submitting CreateScanBottomSheet waits for server ID then navigates to CreateModelScreen',
         (tester) async {
       tester.view.physicalSize = const Size(1080, 2400);
       tester.view.devicePixelRatio = 2.0;
@@ -222,17 +222,22 @@ void main() {
           createdAt: DateTime.now(),
         ),
       );
-      await tester.pumpAndSettle();
+      // The new scan continues in the 3D model creator, which shows an
+      // indeterminate progress bar while loading, so pump a fixed time.
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
 
       expect(find.byType(CreateScanBottomSheet), findsNothing);
-      expect(find.byType(ScanWizardScreen), findsOneWidget);
       expect(
-        tester.widget<ScanWizardScreen>(find.byType(ScanWizardScreen)).scanId,
+        tester.widget<CreateModelScreen>(find.byType(CreateModelScreen)).scanId,
         'server-robot-1',
       );
 
       // State already has the scan
       expect(scanState.scans.any((s) => s.name == 'Mô hình robot 3D'), true);
+
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 1));
     });
   });
 }

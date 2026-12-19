@@ -8,6 +8,7 @@ import 'package:memento3d_frontend_app/features/scans/presentation/widgets/scan_
 import 'package:memento3d_frontend_app/l10n/app_localizations.dart';
 import 'package:memento3d_frontend_app/screens/capture_session.dart';
 import 'package:memento3d_frontend_app/screens/processing_screen.dart';
+import 'package:memento3d_frontend_app/features/customization/presentation/create_model_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 Widget _buildFlowApp({required Widget home}) {
@@ -31,7 +32,7 @@ void main() {
   });
 
   testWidgets(
-      'ScanDetailsSheet connects draft scan directly to ScanWizardScreen',
+      'ScanDetailsSheet connects draft scan directly to CreateModelScreen',
       (tester) async {
     final draftScan = ScanItem(
       id: 'scan-draft-1',
@@ -75,17 +76,25 @@ void main() {
     final wizardCta = find.text('Bắt đầu chụp quét (Guided Wizard)');
     expect(wizardCta, findsOneWidget);
 
-    // Tap CTA to open wizard
+    // Tap CTA: a draft photo scan now continues in the 3D model creator.
     await tester.tap(wizardCta);
-    await tester.pumpAndSettle();
+    // CreateModelScreen keeps an indeterminate progress bar while it loads,
+    // so pump a fixed time instead of waiting for animations to settle.
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
 
-    // Verify ScanWizardScreen is now open with correct scanId
-    expect(find.byType(ScanWizardScreen), findsOneWidget);
-    expect(find.text('Tượng Corgi Nháp'), findsOneWidget);
+    final creator = tester.widget<CreateModelScreen>(
+      find.byType(CreateModelScreen),
+    );
+    expect(creator.scanId, 'scan-draft-1');
+    expect(creator.scanName, 'Tượng Corgi Nháp');
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 1));
   });
 
   testWidgets(
-      'ScanDetailsSheet connects processing scan to ProcessingScreen',
+      'ScanDetailsSheet connects processing scan to ModelProgressScreen',
       (tester) async {
     final processingScan = ScanItem(
       id: 'scan-proc-1',
@@ -129,12 +138,18 @@ void main() {
     final procCta = find.text('Xem tiến trình dựng 3D (Processing)');
     expect(procCta, findsOneWidget);
 
-    // Tap CTA to open ProcessingScreen
+    // Tap CTA: processing scans now show the model progress screen.
     await tester.tap(procCta);
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
 
-    // Verify ProcessingScreen is open
-    expect(find.byType(ProcessingScreen), findsOneWidget);
+    expect(
+      tester.widget<ModelProgressScreen>(find.byType(ModelProgressScreen)).scanId,
+      'scan-proc-1',
+    );
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 1));
   });
 
   testWidgets(
