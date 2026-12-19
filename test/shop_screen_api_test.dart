@@ -61,4 +61,32 @@ void main() {
     expect(find.text('2'), findsOneWidget);
     expect(requests, contains('PATCH /api/v1/cart/items/c1'));
   });
+
+  testWidgets('does not add a personalized product to the cart', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final requests = <String>[];
+    final client = ApiClient(
+      client: MockClient((request) async {
+        requests.add('${request.method} ${request.url.path}');
+        return http.Response(
+          '{"content":[{"id":"p1","name":"Portrait","price":350000,"active":true,"availability":"AVAILABLE","requiresPersonalModel":true}],"last":true}',
+          200,
+        );
+      }),
+    );
+    await tester.pumpWidget(MaterialApp(home: ShopScreen(client: client)));
+    await tester.pumpAndSettle();
+
+    expect(find.byTooltip('Thêm vào giỏ'), findsNothing);
+    await tester.tap(find.byTooltip('Cần mô hình 3D của bạn'));
+    await tester.pump();
+
+    expect(
+      find.textContaining('được in từ mô hình 3D của bạn'),
+      findsOneWidget,
+    );
+    expect(requests.where((r) => r.startsWith('POST')), isEmpty);
+  });
 }

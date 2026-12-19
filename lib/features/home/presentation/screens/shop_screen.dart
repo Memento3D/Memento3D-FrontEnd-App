@@ -158,6 +158,33 @@ class _ShopScreenState extends State<ShopScreen> {
                       );
                     }
                     final product = _products[index];
+                    // A personalized product is printed from the customer's own
+                    // 3D model, so it is ordered from a model, not from the cart.
+                    final needsModel = product['requiresPersonalModel'] == true;
+                    if (needsModel) {
+                      return Card(
+                        child: ListTile(
+                          title: Text(product['name']?.toString() ?? ''),
+                          subtitle: Text(
+                            '${product['shortDescription'] ?? ''}\n${product['price'] ?? ''} VND',
+                          ),
+                          isThreeLine: true,
+                          trailing: IconButton(
+                            tooltip: 'Cần mô hình 3D của bạn',
+                            onPressed: () => ScaffoldMessenger.of(context)
+                                .showSnackBar(
+                                  const SnackBar(
+                                    content: Text(
+                                      'Sản phẩm này được in từ mô hình 3D của bạn. '
+                                      'Hãy tạo scan mới trong Studio, rồi đặt in từ mô hình đó.',
+                                    ),
+                                  ),
+                                ),
+                            icon: const Icon(Icons.view_in_ar),
+                          ),
+                        ),
+                      );
+                    }
                     return Card(
                       child: ListTile(
                         title: Text(product['name']?.toString() ?? ''),
